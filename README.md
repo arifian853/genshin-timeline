@@ -24,21 +24,132 @@ Selamat datang di **Teyvat Chronicle**! Ini adalah proyek antarmuka web *fan-mad
 
 ## 📂 Manajemen Data & Proyek Belajar Scraping
 
-Proyek ini dibangun terutama sebagai **sarana belajar dan demonstrasi teknik Web Scraping**. Data lini masa sejarah yang ditampilkan di antarmuka tidak ditulis secara manual, melainkan diekstrak secara otomatis dari halaman web luar.
+Proyek ini dibangun sebagai **sarana belajar dan demonstrasi teknik Web Scraping**. Seluruh data sejarah lini masa yang Anda lihat di antarmuka tidak ditulis manual, melainkan diekstraksi otomatis dari web luar.
 
 ### Sumber Data Resmi
 Seluruh data mentah diambil langsung dari halaman kronologi wiki resmi:
 🔗 **[Genshin Impact Wiki Fandom — Timeline](https://genshin-impact.fandom.com/wiki/Timeline)**
 
-### Mekanisme Scraping & MCP
-Aktivitas ekstraksi dan pembersihan data ini ditenagai oleh skrip Python yang terletak pada direktori:
-👉 **[mcp/scrap_timeline.py](file:///d:/Projects/genshin-wiki-loremaster/mcp/scrap_timeline.py)**
+### Kode Lengkap Skrip Scraping
+Aktivitas ekstraksi dan pembersihan data ini ditenagai oleh skrip Python **[mcp/scrap_timeline.py](file:///d:/Projects/genshin-wiki-loremaster/mcp/scrap_timeline.py)** berikut ini:
 
-Skrip ini dirancang untuk mempelajari konsep-konsep penjelajahan dokumen web:
-1. **API Integration**: Memanggil data JSON MediaWiki terstruktur dari endpoint Fandom API menggunakan pustaka `httpx`.
-2. **HTML Parsing & DOM Traversal**: Mengekstrak elemen paragraf dan tabel di dalam kontainer utama (`mw-parser-output`) menggunakan pustaka `BeautifulSoup`.
-3. **Regex Data Cleansing**: Membersihkan penanda edit wikilink (`[edit]`) serta merapikan referensi catatan kaki menggunakan modul `re` (Regular Expression) bawaan Python.
-4. **Data Export**: Menyimpan hasil penyaringan dalam format JSON bersih (`timeline_mentah.json`) yang siap diimpor oleh antarmuka klien Next.js.
+```python
+import httpx
+from bs4 import BeautifulSoup
+import json
+import re
+
+def scrape_genshin_timeline_api():
+    url = "https://genshin-impact.fandom.com/api.php"
+    
+    params = {
+        "action": "parse",
+        "page": "Timeline",
+        "format": "json",
+        "disabletoc": 1
+    }
+    
+    print(f"🚀 Menembus Fandom via API: {url}...")
+
+    try:
+        response = httpx.get(url, params=params, timeout=20.0)
+        response.raise_for_status() 
+        
+        data = response.json()
+        raw_html = data['parse']['text']['*']
+        soup = BeautifulSoup(raw_html, "html.parser")
+        
+        # Masuk ke dalam kontainer utama parser fandom wiki
+        content_div = soup.find("div", class_="mw-parser-output")
+        if not content_div:
+            content_div = soup
+            
+        timeline_data = []
+        current_era = "Uncategorized"
+        
+        print("🔍 Membedah struktur lore...")
+        
+        for element in content_div.find_all(recursive=False):
+            tag = element.name
+            
+            if tag in ['script', 'style', 'div', 'nav', 'figure']:
+                continue
+                
+            text = element.get_text(strip=True, separator=" ")
+            if not text:
+                continue
+                
+            # Bersihkan karakter edit wikilink & anotasi yang merusak format
+            text = re.sub(r'\[edit\]', '', text, flags=re.IGNORECASE)
+            text = re.sub(r'\[\d+\]', '', text)
+            text = re.sub(r'\[Note \d+\]', '', text)
+            text = text.strip()
+            
+            if tag in ['h2', 'h3']:
+                current_era = text
+            elif tag in ['p', 'ul', 'table']:
+                if len(text) > 15:
+                    timeline_data.append({
+                        "era": current_era,
+                        "type": "tabel_data" if tag == 'table' else "paragraf",
+                        "content": text
+                    })
+
+        output_file = "timeline_mentah.json"
+        with open(output_file, "w", encoding="utf-8") as f:
+            json.dump(timeline_data, f, ensure_ascii=False, indent=4)
+            
+        print(f"✅ Selesai! Berhasil mengekstrak {len(timeline_data)} blok informasi.")
+        print(f"📂 File berhasil disimpan sebagai: {output_file}")
+
+    except Exception as e:
+        print(f"❌ Terjadi kesalahan: {e}")
+
+if __name__ == "__main__":
+    scrape_genshin_timeline_api()
+```
+
+### ⚡ Cara Setup & Menjalankan Menggunakan `uv` (Astral)
+Proyek ini merekomendasikan penggunaan **[uv](https://github.com/astral-sh/uv)** (manajer proyek Python yang sangat cepat dari Astral) untuk mempercepat instalasi dependensi dan eksekusi skrip tanpa mengotori Python global Anda.
+
+#### 1. Instalasi `uv`
+Jika belum terpasang, pasang `uv` menggunakan shell perintah:
+- **Windows (PowerShell)**:
+  ```powershell
+  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+  ```
+- **macOS / Linux**:
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  ```
+
+#### 2. Cara Eksekusi Skrip
+Terdapat dua metode untuk menjalankan skrip menggunakan `uv`:
+
+- **Metode A: Sekali Jalan (Tanpa Perlu Setup Virtualenv)** — *Sangat Direkomendasikan!*
+  `uv` akan membuat lingkungan temporer terisolasi secara otomatis, memasang dependensi, lalu mengeksekusi skrip:
+  ```bash
+  uv run --with httpx --with beautifulsoup4 scrap_timeline.py
+  ```
+
+- **Metode B: Membuat Lingkungan Virtual (`venv`)**
+  Jika ingin membuat virtual environment lokal untuk pengembangan jangka panjang:
+  ```bash
+  # Membuat folder .venv
+  uv venv
+  
+  # Aktifkan virtual environment
+  # Windows (PowerShell):
+  .venv\Scripts\activate
+  # macOS / Linux:
+  source .venv/bin/activate
+  
+  # Memasang dependensi
+  uv pip install httpx beautifulsoup4
+  
+  # Jalankan skrip
+  python scrap_timeline.py
+  ```
 
 ---
 
