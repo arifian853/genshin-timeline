@@ -109,6 +109,31 @@ if __name__ == "__main__":
     scrape_genshin_timeline_api()
 ```
 
+### 📂 Output & Penempatan File JSON
+Setelah skrip selesai dieksekusi, ia akan menghasilkan file bernama `timeline_mentah.json`.
+File hasil scraping tersebut **wajib diletakkan atau dipindahkan ke direktori `frontend/public/`** agar Next.js dapat membacanya sebagai sumber data utama.
+
+Berikut adalah contoh potongan struktur data hasil scraping di dalam file JSON tersebut:
+```json
+[
+    {
+        "era": "Inazuma [ ]",
+        "type": "paragraf",
+        "content": "400 years after the Heavenly Principles appeared ― The region of Enkanomiya was part of the single, unified human civilization which spanned the whole world. [ 7 ] [ 1 ] In what is now Tsurumi Island , there once existed a civilization connected to Celestia that worshipped the Three Moons . [ Assumption 2 ] In the area that is now north of Mt. Yougou , Narukami Island , a kingdom built on sand had a foolish ruler who wanted to build a high garden in honor of the white tree . [ 41 ] A giant and powerful Electro eagle, known as the Thunderbird , is born and receives her true name from \"her,\" which she later forgets, along with the name she was given. [ 42 ]"
+    },
+    {
+        "era": "Fontaine [ ]",
+        "type": "paragraf",
+        "content": "Towards the end of the \"first era\" — likely the era established after the Heavenly Principles's rise to power — humanity begins to covet things that belongs to Celestia and attempt to break away from their fates. [ 43 ] The people are eventually punished by having their cities destroyed by tsunamis and then buried underwater after 100 days of rainfall, which \"drowned all sin and arrogation\" and forces humanity to rebuild civilization all over again. [ 43 ] Sybilla , a divine envoy tasked with guarding an Irminsul tree, remains as the sole survivor of the flood. [ 44 ] [ 45 ]"
+    },
+    {
+        "era": "Snezhnaya [ ]",
+        "type": "paragraf",
+        "content": "The Golden City of Hyperborea is established. [ 8 ]"
+    }
+]
+```
+
 ### ⚡ Cara Setup & Menjalankan Menggunakan `uv` (Astral)
 Proyek ini merekomendasikan penggunaan **[uv](https://github.com/astral-sh/uv)** (manajer proyek Python yang sangat cepat dari Astral) untuk mempercepat instalasi dependensi dan eksekusi skrip tanpa mengotori Python global Anda.
 
